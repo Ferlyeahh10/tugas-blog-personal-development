@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Di Balik Layar Aplikasi: Belajar Membangun REST API dengan Node.js & Express.js — Ferlya.dev</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans, Lora (Editorial Serif), & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Lora"', 'Georgia', 'serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        paper: {
+                            light: '#FAF9F6',
+                            card: '#FFFFFF',
+                            dark: '#0B1120',
+                            darkCard: '#111827'
+                        },
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom animations & transitions */
+        @keyframes pulse-once {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+        .animate-clap {
+            animation: pulse-once 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Editorial Article Font Scaling */
+        #article-body {
+            font-size: var(--article-font-size, 17.5px);
+            line-height: 1.85;
+            transition: font-size 0.2s ease;
+        }
+        
+        /* Custom scrollbar for code blocks */
+        pre::-webkit-scrollbar {
+            height: 6px;
+        }
+        pre::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background-color: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-paper-light text-slate-800 dark:bg-paper-dark dark:text-slate-200 transition-colors duration-300 antialiased selection:bg-brand-600 selection:text-white">
+
+    <!-- 1. Reading Progress Bar -->
+    <div class="fixed top-0 left-0 w-full h-1.5 z-50 bg-slate-200/40 dark:bg-slate-800/40">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-brand-600 via-indigo-500 to-emerald-500 w-0 transition-all duration-150 ease-out"></div>
+    </div>
+
+    <!-- 2. Sticky Minimal Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-[#FAF9F6]/90 dark:bg-[#0B1120]/90 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand / Personal Blog Name -->
+            <a href="#" class="flex items-center gap-2.5 group shrink-0">
+                <div class="w-8 h-8 rounded-lg bg-slate-900 dark:bg-brand-600 text-white flex items-center justify-center font-mono font-bold text-xs shadow-sm group-hover:rotate-6 transition-transform">
+                    FT
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold text-slate-900 dark:text-white tracking-tight text-sm sm:text-base leading-none">
+                        Ferlya<span class="text-brand-600 dark:text-brand-400">.dev</span>
+                    </span>
+                    <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 tracking-wider uppercase mt-0.5">
+                        Learning in Public
+                    </span>
+                </div>
+            </a>
+
+            <!-- Quick Table of Contents Jump Dropdown (Desktop & Mobile friendly) -->
+            <div class="relative hidden md:block">
+                <button id="toc-toggle" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-brand-400 transition">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="current-section-label">Bagian: Pendahuluan</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <!-- TOC Menu -->
+                <div id="toc-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-800 py-2 z-50">
+                    <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Navigasi Cerita</div>
+                    <a href="#intro" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">0. Pendahuluan: Kerja & Kuliah</a>
+                    <a href="#awal-mula" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">1. Mengintip "Dapur" Aplikasi</a>
+                    <a href="#momen-seru" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">2. Ketika Server Pertama Menjawab</a>
+                    <a href="#playground" class="toc-link block px-3.5 py-2 text-xs font-medium text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-slate-800">⚡ Simulasi Uji Endpoint Interaktif</a>
+                    <a href="#tantangan" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">3. Tantangan & Drama Error</a>
+                    <a href="#solusi" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">4. Cara Menyelesaikan Masalah</a>
+                    <a href="#pelajaran" class="toc-link block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600">5. Apa yang Saya Pelajari</a>
+                </div>
+            </div>
+
+            <!-- Right Controls: Font Size (A- / A+) & Theme Toggle -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Font Size Controls -->
+                <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-0.5 shadow-2xs" title="Atur Ukuran Teks">
+                    <button id="font-dec" aria-label="Perkecil Teks" class="px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">
+                        A-
+                    </button>
+                    <span class="w-px h-3.5 bg-slate-200 dark:bg-slate-800"></span>
+                    <button id="font-inc" aria-label="Perbesar Teks" class="px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">
+                        A+
+                    </button>
+                </div>
+                
+                <!-- Dark/Light Toggle Button -->
+                <button id="theme-toggle" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition-colors shadow-2xs">
+                    <!-- Sun Icon -->
+                    <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <!-- Moon Icon -->
+                    <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. Main Content Container -->
+    <main class="max-w-[740px] mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-24">
+        
+        <article>
+            <!-- 4. Editorial Hero Section -->
+            <header class="mb-11">
+                <!-- Category Pills & Reading Time -->
+                <div class="flex flex-wrap items-center gap-2 mb-5">
+                    <span class="px-3 py-1 text-xs font-semibold tracking-wide rounded-full bg-purple-100/90 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800/80">
+                        Tugas Mata Kuliah: Personal Development
+                    </span>
+                    <span class="px-3 py-1 text-xs font-semibold tracking-wide rounded-full bg-brand-100/90 text-brand-800 dark:bg-brand-950 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80">
+                        Learning in Public
+                    </span>
+                    <span class="px-3 py-1 text-xs font-semibold tracking-wide rounded-full bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                        Backend Development
+                    </span>
+                    <span class="px-3 py-1 text-xs font-mono font-medium rounded-full bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        Node.js & Express.js
+                    </span>
+                    <span class="text-slate-400 dark:text-slate-600 text-xs">•</span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        4 menit baca
+                    </span>
+                </div>
+
+                <!-- Main Headline -->
+                <h1 class="font-sans text-3xl sm:text-4xl md:text-[42px] font-extrabold text-slate-900 dark:text-white leading-[1.18] tracking-tight mb-5">
+                    Di Balik Layar Aplikasi: Cerita Saya Belajar Membangun REST API Pertama dengan Node.js dan Express.js
+                </h1>
+
+                <!-- Subtitle -->
+                <p class="font-serif italic text-lg sm:text-xl text-slate-600 dark:text-slate-400 leading-relaxed mb-8">
+                    Catatan perjalanan mahasiswi kelas karyawan Teknik Informatika UTB menaklukkan logika backend di sela jadwal kerja dan kuliah akhir pekan.
+                </p>
+
+                <!-- Author Profile Card -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3.5">
+                        <!-- Avatar Initials FT -->
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-900 via-brand-700 to-brand-500 text-white flex items-center justify-center font-sans font-extrabold text-base shrink-0 shadow-sm">
+                            FT
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="font-sans font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                                    Ferlya Tabitha P
+                                </h2>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                    Semester 7
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+                                Teknik Informatika — <strong>Universitas Teknologi Bandung (UTB)</strong>
+                            </p>
+                            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                                <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Kelas Karyawan (Kerja Senin–Jumat, Kuliah Online Sabtu–Minggu) • Nov 2026
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="header-share-btn" class="self-start sm:self-center shrink-0 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        <span>Salin Link</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 5. Storytelling Article Body (Serif for comfortable long-form reading) -->
+            <div id="article-body" class="font-serif space-y-6 text-slate-800 dark:text-slate-200">
+                
+                <!-- Intro Section -->
+                <section id="intro" data-section="Pendahuluan" class="scroll-mt-24 space-y-6">
+                    <p>
+                        <span class="float-left font-sans text-5xl font-extrabold text-brand-600 dark:text-brand-400 mr-3.5 mt-1 leading-none">S</span>ebagai mahasiswi semester 7 Teknik Informatika di <strong>Universitas Teknologi Bandung (UTB)</strong> yang menjalani ritme kerja Senin–Jumat dan kuliah <em>online</em> di akhir pekan, waktu belajar terasa seperti aset paling mahal. Sebelumnya, dunia pemrograman di kepala saya identik dengan hal-hal yang langsung terlihat: tombol yang bisa diklik, warna antarmuka yang rapi, atau layar aplikasi yang merespons sentuhan.
+                    </p>
+
+                    <p>
+                        Sampai akhirnya saya masuk ke materi pengembangan <em>backend</em>—tepatnya membangun <strong>REST API</strong> menggunakan <strong>Node.js</strong> dan <strong>Express.js</strong>. Di titik inilah cara pandang saya terhadap cara kerja aplikasi berubah total.
+                    </p>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="awal-mula" data-section="1. Mengintip Dapur Aplikasi" class="scroll-mt-24 pt-4 space-y-6">
+                    <h2 class="font-sans text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">
+                        Awal Mula: Mengintip "Dapur" Aplikasi
+                    </h2>
+
+                    <p>
+                        Jujur saja, di awal mendengar istilah <em>endpoint</em>, <em>request</em>, <em>response</em>, hingga <em>JSON</em>, semuanya terdengar abstrak. Tidak ada tombol atau tampilan visual yang bisa langsung dipamerkan. Yang ada hanya terminal hitam, baris kode JavaScript, dan alamat URL seperti <code class="font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded text-brand-700 dark:text-brand-300">http://localhost:3000/mahasiswa</code>.
+                    </p>
+
+                    <p>
+                        Rasa penasaran saya muncul dari pertanyaan sederhana: <em>“Sebenarnya, bagaimana data di aplikasi disimpan, dipanggil, dan diperbarui tanpa harus selalu mengutak-atik tampilan depannya?”</em>
+                    </p>
+
+                    <p>
+                        Dari situlah eksperimen dimulai. Saya menyiapkan proyek kecil menggunakan Node.js dan Express.js, lalu mulai menyusun data sederhana—berupa <em>array</em> data mahasiswa—sebagai simulasi sebelum nantinya terhubung ke <em>database</em> sungguhan.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="momen-seru" data-section="2. Ketika Server Menjawab" class="scroll-mt-24 pt-4 space-y-6">
+                    <h2 class="font-sans text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">
+                        Momen Serunya: Ketika Server Pertama Kali "Menjawab"
+                    </h2>
+
+                    <p>
+                        Ada kepuasan tersendiri ketika baris kode <code class="font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">app.listen()</code> dijalankan di terminal dan muncul pesan bahwa server aktif. Rasanya seperti menyalakan mesin untuk pertama kalinya.
+                    </p>
+
+                    <p>
+                        Keseruan makin terasa saat saya mulai merancang alur CRUD dasar:
+                    </p>
+
+                    <ul class="font-sans text-[15.5px] sm:text-base space-y-2.5 bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 mt-0.5 shrink-0">GET</span>
+                            <span>Untuk mengambil seluruh daftar data atau mencari berdasarkan ID tertentu.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 mt-0.5 shrink-0">POST</span>
+                            <span>Untuk menambahkan data baru ke dalam daftar.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 mt-0.5 shrink-0">PUT</span>
+                            <span>Untuk memperbarui data yang sudah ada.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 mt-0.5 shrink-0">DELETE</span>
+                            <span>Untuk menghapus data yang tidak lagi diperlukan.</span>
+                        </li>
+                    </ul>
+
+                    <p>
+                        Di sinilah potongan kode dasar yang saya tulis mulai terasa "hidup"—bagaimana <code class="font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">express.json()</code> dipasang sebagai <em>middleware</em>, lalu <em>endpoint</em> <code class="font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">GET</code> dan <code class="font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">POST</code> mengolah data <em>array</em> mahasiswa:
+                    </p>
+
+                    <!-- Syntax-Highlighted Code Block -->
+                    <div class="my-6 rounded-2xl overflow-hidden border border-slate-300/80 dark:border-slate-800 bg-[#0F172A] text-slate-100 shadow-lg font-sans">
+                        <div class="flex items-center justify-between px-4 py-3 bg-slate-800/90 border-b border-slate-700/80">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                <span class="ml-2 text-xs font-mono text-slate-300">server.js — Express REST API</span>
+                            </div>
+                            <button id="copy-code-btn" class="text-xs font-mono px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 transition flex items-center gap-1.5 cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                <span id="copy-code-text">Salin Kode</span>
+                            </button>
+                        </div>
+                        <pre class="p-4 sm:p-5 text-xs sm:text-[13.5px] font-mono overflow-x-auto leading-relaxed"><code id="code-block"><span class="text-purple-400">const</span> express = <span class="text-sky-400">require</span>(<span class="text-emerald-300">'express'</span>);
+<span class="text-purple-400">const</span> app = <span class="text-sky-400">express</span>();
+<span class="text-purple-400">const</span> PORT = <span class="text-amber-300">3000</span>;
+
+<span class="text-slate-400">// Middleware agar Express bisa membaca body request berformat JSON</span>
+app.<span class="text-sky-400">use</span>(express.<span class="text-sky-400">json</span>());
+
+<span class="text-slate-400">// Data simulasi awal (array mahasiswa)</span>
+<span class="text-purple-400">let</span> mahasiswa = [
+  { id: <span class="text-amber-300">1</span>, nama: <span class="text-emerald-300">'Ferlya'</span>, prodi: <span class="text-emerald-300">'Teknik Informatika'</span> },
+  { id: <span class="text-amber-300">2</span>, nama: <span class="text-emerald-300">'Beni'</span>, prodi: <span class="text-emerald-300">'Teknik Informatika'</span> }
+];
+
+<span class="text-slate-400">// Endpoint GET: mengambil semua data mahasiswa</span>
+app.<span class="text-sky-400">get</span>(<span class="text-emerald-300">'/mahasiswa'</span>, (req, res) => {
+  res.<span class="text-sky-400">status</span>(<span class="text-amber-300">200</span>).<span class="text-sky-400">json</span>({
+    message: <span class="text-emerald-300">'Data mahasiswa berhasil diambil'</span>,
+    data: mahasiswa
+  });
+});
+
+<span class="text-slate-400">// Endpoint POST: menambahkan data mahasiswa baru</span>
+app.<span class="text-sky-400">post</span>(<span class="text-emerald-300">'/mahasiswa'</span>, (req, res) => {
+  <span class="text-purple-400">const</span> { nama, prodi } = req.body;
+
+  <span class="text-purple-400">if</span> (!nama || !prodi) {
+    <span class="text-purple-400">return</span> res.<span class="text-sky-400">status</span>(<span class="text-amber-300">400</span>).<span class="text-sky-400">json</span>({
+      message: <span class="text-emerald-300">'Field nama dan prodi wajib diisi'</span>
+    });
+  }
+
+  <span class="text-purple-400">const</span> dataBaru = {
+    id: mahasiswa.length + <span class="text-amber-300">1</span>,
+    nama,
+    prodi
+  };
+
+  mahasiswa.<span class="text-sky-400">push</span>(dataBaru);
+
+  res.<span class="text-sky-400">status</span>(<span class="text-amber-300">201</span>).<span class="text-sky-400">json</span>({
+    message: <span class="text-emerald-300">'Data mahasiswa berhasil ditambahkan'</span>,
+    data: dataBaru
+  });
+});
+
+app.<span class="text-sky-400">listen</span>(PORT, () => {
+  console.<span class="text-sky-400">log</span>(<span class="text-emerald-300">`Server berjalan di http://localhost:${PORT}`</span>);
+});</code></pre>
+                    </div>
+
+                    <!-- Interactive Endpoint Simulator Widget -->
+                    <div id="playground" data-section="Simulasi Endpoint" class="scroll-mt-24 my-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-brand-200/80 dark:border-brand-900/80 p-5 sm:p-6 shadow-sm font-sans">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded bg-brand-600 text-white">Interaktif</span>
+                                    <h3 class="font-bold text-slate-900 dark:text-white text-base">Simulasi Uji Endpoint API</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Coba klik tombol di bawah untuk mensimulasikan respons server Express.js secara langsung!
+                                </p>
+                            </div>
+                            <button id="sim-reset-btn" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 underline">
+                                Reset Data Awal
+                            </button>
+                        </div>
+
+                        <!-- Action Controls -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <!-- GET Trigger -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2 font-mono text-xs mb-1">
+                                        <span class="px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">GET</span>
+                                        <span class="text-slate-700 dark:text-slate-300">/mahasiswa</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Ambil seluruh daftar mahasiswa saat ini.</p>
+                                </div>
+                                <button id="sim-get-btn" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-2xs cursor-pointer">
+                                    Kirim Request GET →
+                                </button>
+                            </div>
+
+                            <!-- POST Trigger -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                <div class="flex items-center gap-2 font-mono text-xs">
+                                    <span class="px-2 py-0.5 rounded font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">POST</span>
+                                    <span class="text-slate-700 dark:text-slate-300">/mahasiswa</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" id="sim-nama" placeholder="Nama (misal: Rina)" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-brand-500 text-slate-800 dark:text-slate-200">
+                                    <input type="text" id="sim-prodi" value="Teknik Informatika" placeholder="Prodi" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-brand-500 text-slate-800 dark:text-slate-200">
+                                </div>
+                                <button id="sim-post-btn" class="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition shadow-2xs cursor-pointer">
+                                    Kirim Request POST →
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Simulated JSON Response Console -->
+                        <div class="rounded-xl bg-[#0F172A] text-slate-100 p-4 font-mono text-xs overflow-x-auto border border-slate-800">
+                            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800">
+                                <span class="text-slate-400">Response Server:</span>
+                                <span id="sim-status-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    Status: 200 OK
+                                </span>
+                            </div>
+                            <pre id="sim-output" class="text-emerald-300 leading-relaxed">{
+  "message": "Data mahasiswa berhasil diambil",
+  "data": [
+    { "id": 1, "nama": "Ferlya", "prodi": "Teknik Informatika" },
+    { "id": 2, "nama": "Beni", "prodi": "Teknik Informatika" }
+  ]
+}</pre>
+                        </div>
+                    </div>
+
+                    <p>
+                        Ketika pertama kali mengirim permintaan dan layar menampilkan balasan data berformat JSON dengan status <code class="font-mono text-[0.85em] bg-emerald-100/80 dark:bg-emerald-950 px-1.5 py-0.5 rounded text-emerald-800 dark:text-emerald-300">200 OK</code> atau <code class="font-mono text-[0.85em] bg-sky-100/80 dark:bg-sky-950 px-1.5 py-0.5 rounded text-sky-800 dark:text-sky-300">201 Created</code>, rasanya seperti baru saja membuka pintu rahasia di balik layar aplikasi. Ternyata, semua aplikasi modern yang kita pakai setiap hari bekerja lewat percakapan terstruktur seperti ini.
+                    </p>
+                </section>
+
+                <!-- Section 3: Challenges (Styled Callout Cards) -->
+                <section id="tantangan" data-section="3. Tantangan & Drama Error" class="scroll-mt-24 pt-4 space-y-6">
+                    <h2 class="font-sans text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">
+                        Tantangannya: Error Kecil yang Bikin Mikir Keras
+                    </h2>
+
+                    <p>
+                        Tentu saja perjalanannya tidak langsung mulus. Justru di balik kode yang terlihat ringkas, ada beberapa momen <em>stuck</em> yang cukup menguras energi—apalagi kalau dikerjakan malam hari sepulang kerja. Beberapa tantangan yang paling terasa saat itu:
+                    </p>
+
+                    <div class="font-sans space-y-4 my-6">
+                        <!-- Bug Card 1 -->
+                        <div class="p-4 sm:p-5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/90 dark:border-rose-900/60">
+                            <div class="flex items-center gap-2.5 mb-2">
+                                <span class="w-6 h-6 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                                <h3 class="font-bold text-slate-900 dark:text-white text-base">
+                                    Body Request yang Terbaca <code class="font-mono text-xs bg-rose-200/70 dark:bg-rose-900/70 px-1.5 py-0.5 rounded text-rose-800 dark:text-rose-200">undefined</code>
+                                </h3>
+                            </div>
+                            <p class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                Saat mencoba mengirim data lewat metode <code class="font-mono text-xs">POST</code>, data baru tidak masuk sama sekali. Setelah ditelusuri, ternyata saya lupa menambahkan <em>middleware</em> <code class="font-mono text-xs bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">app.use(express.json())</code> di bagian atas sebelum <em>route</em> didefinisikan, sehingga <code class="font-mono text-xs">req.body</code> tidak terbaca.
+                            </p>
+                        </div>
+
+                        <!-- Bug Card 2 -->
+                        <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-900/60">
+                            <div class="flex items-center gap-2.5 mb-2">
+                                <span class="w-6 h-6 rounded-lg bg-amber-600 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                                <h3 class="font-bold text-slate-900 dark:text-white text-base">
+                                    Salah Alur <em>Routing</em> dan Tipe Data Parameter
+                                </h3>
+                            </div>
+                            <p class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                Pernah juga <em>endpoint</em> pencarian berdasarkan ID tidak mengembalikan hasil yang tepat karena tipe data <code class="font-mono text-xs bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">req.params.id</code> (yang berupa <em>string</em>) dibandingkan langsung dengan ID bertipe <em>number</em> di dalam <em>array</em>.
+                            </p>
+                        </div>
+
+                        <!-- Bug Card 3 -->
+                        <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/90 dark:border-indigo-900/60">
+                            <div class="flex items-center gap-2.5 mb-2">
+                                <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                                <h3 class="font-bold text-slate-900 dark:text-white text-base">
+                                    Membiasakan Diri dengan HTTP <em>Status Code</em>
+                                </h3>
+                            </div>
+                            <p class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                Awalnya saya menganggap semua balasan cukup dikirim begitu saja. Padahal, membedakan kapan harus mengirim <code class="font-mono text-xs">200</code> (berhasil), <code class="font-mono text-xs">201</code> (data berhasil dibuat), atau <code class="font-mono text-xs">400</code> / <code class="font-mono text-xs">404</code> (data tidak valid atau tidak ditemukan) adalah bagian penting agar <em>client</em> tahu apa yang sebenarnya terjadi.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4: Resolution -->
+                <section id="solusi" data-section="4. Cara Menyelesaikan Masalah" class="scroll-mt-24 pt-4 space-y-6">
+                    <h2 class="font-sans text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">
+                        Cara Menyelesaikannya: Pecah Masalah Jadi Bagian Kecil
+                    </h2>
+
+                    <p>
+                        Alih-alih langsung menulis semua <em>route</em> sekaligus dan bingung saat muncul <em>error</em>, saya mengubah cara kerja menjadi lebih bertahap:
+                    </p>
+
+                    <div class="font-sans space-y-3 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+                        <div class="flex items-start gap-3">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold text-lg leading-none mt-0.5">✓</span>
+                            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                                <strong class="text-slate-900 dark:text-white">Uji satu per satu:</strong> Pastikan <code class="font-mono text-xs">GET</code> berjalan normal dulu sebelum menyentuh <code class="font-mono text-xs">POST</code>, <code class="font-mono text-xs">PUT</code>, dan <code class="font-mono text-xs">DELETE</code>.
+                            </p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold text-lg leading-none mt-0.5">✓</span>
+                            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                                <strong class="text-slate-900 dark:text-white">Manfaatkan <code class="font-mono text-xs">console.log()</code> secara strategis:</strong> Setiap kali data tidak masuk atau hasil tidak sesuai, saya cetak isi <code class="font-mono text-xs">req.params</code> dan <code class="font-mono text-xs">req.body</code> di terminal untuk memastikan apa yang sebenarnya diterima server.
+                            </p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold text-lg leading-none mt-0.5">✓</span>
+                            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                                <strong class="text-slate-900 dark:text-white">Rapikan struktur kode dan penamaan:</strong> Memberi nama variabel dan jalur <em>endpoint</em> yang konsisten membuat proses <em>debugging</em> jauh lebih cepat, bahkan ketika kode dibuka kembali beberapa hari kemudian di akhir pekan.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 5: Lesson Learned & Pull-Quote -->
+                <section id="pelajaran" data-section="5. Apa yang Saya Pelajari" class="scroll-mt-24 pt-4 space-y-6">
+                    <h2 class="font-sans text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">
+                        Apa yang Saya Pelajari dari Proses Ini
+                    </h2>
+
+                    <!-- Highlighted Pull-Quote -->
+                    <blockquote class="my-7 pl-5 sm:pl-6 border-l-4 border-brand-600 bg-brand-50/70 dark:bg-brand-950/30 py-4 pr-5 rounded-r-2xl">
+                        <p class="font-serif italic text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
+                            “Tampilan aplikasi yang bagus hanyalah separuh cerita; separuh lainnya ada pada arsitektur data yang rapi dan dapat diandalkan di balik layar.”
+                        </p>
+                    </blockquote>
+
+                    <p>
+                        Proses <em>trial-and-error</em>—mulai dari lupa <em>middleware</em> sampai salah mencocokkan tipe data—bukanlah tanda gagal, melainkan bagian alami dari memahami cara sistem berpikir. Lewat praktik <strong>learning in public</strong> seperti ini, saya tidak hanya menyimpan catatan untuk diri sendiri, tetapi juga melatih diri menjelaskan konsep teknis menjadi alur yang runtut dan mudah dipahami.
+                    </p>
+
+                    <!-- Academic Course Context Note -->
+                    <div class="font-sans mt-6 p-4 sm:p-5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 flex items-start gap-3.5">
+                        <div class="w-9 h-9 rounded-xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+                                Catatan Akademik • Mata Kuliah Personal Development
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                Artikel blog bergaya <em>storytelling</em> ini disusun oleh <strong>Ferlya Tabitha P</strong> sebagai bagian dari pemenuhan tugas mata kuliah <strong>Personal Development</strong> (Program Studi Teknik Informatika, Universitas Teknologi Bandung) untuk melatih komunikasi tertulis profesional dan dokumentasi proses belajar.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- 6. Interactive Footer Engagement Bar -->
+            <div class="mt-14 pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button id="clap-btn" class="group flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 shadow-xs transition-all active:scale-95 cursor-pointer">
+                        <span id="clap-emoji" class="text-xl transition-transform group-hover:scale-110">👏</span>
+                        <span class="font-sans font-semibold text-sm text-slate-800 dark:text-slate-200">Apresiasi Cerita</span>
+                        <span id="clap-count" class="ml-1 px-2.5 py-0.5 text-xs font-bold rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/70 dark:text-brand-300">28</span>
+                    </button>
+                </div>
+
+                <button id="footer-share-btn" class="px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold transition flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                    </svg>
+                    <span>Bagikan Tautan Artikel</span>
+                </button>
+            </div>
+
+            <!-- Interactive Reader Reflection & Comment Section -->
+            <section class="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-5">
+                    <h3 class="font-sans text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>Refleksi & Diskusi Pembaca</span>
+                        <span id="comment-total" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">2</span>
+                    </h3>
+                </div>
+
+                <!-- Add Comment Form -->
+                <form id="comment-form" class="mb-8 bg-white dark:bg-slate-900/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
+                    <div>
+                        <input type="text" id="comment-name" placeholder="Nama kamu (misal: Rekan Kelas Karyawan UTB)" required
+                            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-brand-500 text-slate-800 dark:text-slate-200">
+                    </div>
+                    <div>
+                        <textarea id="comment-input" rows="2" placeholder="Tulis tanggapan atau pengalamanmu saat belajar REST API..." required
+                            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-brand-500 text-slate-800 dark:text-slate-200 resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition shadow-2xs cursor-pointer">
+                            Kirim Catatan
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Pre-populated Peer Comments -->
+                <div id="comment-list" class="space-y-4">
+                    <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-sm text-slate-900 dark:text-white">B. Mochtar Samiraharja</span>
+                            <span class="text-xs text-slate-400">1 jam lalu</span>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Penyampaian yang runtut dan sangat reflektif, Ferlya! Kemampuan mendokumentasikan proses teknis seperti REST API menjadi narasi yang mudah dicerna pembaca adalah bagian penting dari pengembangan diri dan komunikasi profesional. Pertahankan konsistensi belajarnya.
+                        </p>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-sm text-slate-900 dark:text-white">Benimon</span>
+                            <span class="text-xs text-slate-400">2 jam lalu</span>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Keren banget ceritanya, Ferlya! Di sela jadwal kerja Senin–Jumat dan kuliah online akhir pekan masih bisa eksplor Node.js & Express sampai bikin simulasi endpoint-nya langsung. Bagian lupa pasang <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">express.json()</code> itu relate banget sih!
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+        </article>
+    </main>
+
+    <!-- Clean Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800/80 py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-950/40">
+        <div class="max-w-3xl mx-auto px-5 space-y-1">
+            <p class="font-semibold text-slate-700 dark:text-slate-300">
+                Ferlya Tabitha P — Tugas Mata Kuliah Personal Development (Teknik Informatika UTB)
+            </p>
+            <p class="text-xs text-slate-400 dark:text-slate-500">
+                Universitas Teknologi Bandung • Learning in Public & Dokumentasi Perjalanan Belajar Backend
+            </p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+        <span id="toast-message">Tersalin ke clipboard!</span>
+    </div>
+
+    <!-- Interactive JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Reading Progress Bar & Active Section Indicator
+            const progressBar = document.getElementById('progress-bar');
+            const sections = document.querySelectorAll('section[data-section]');
+            const currentSectionLabel = document.getElementById('current-section-label');
+
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.scrollY;
+                const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrollPercent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+                progressBar.style.width = `${scrollPercent}%`;
+
+                // Update section indicator
+                let activeName = 'Pendahuluan';
+                sections.forEach(sec => {
+                    const rect = sec.getBoundingClientRect();
+                    if (rect.top <= 160) {
+                        activeName = sec.getAttribute('data-section');
+                    }
+                });
+                if (currentSectionLabel) {
+                    currentSectionLabel.textContent = `Bagian: ${activeName}`;
+                }
+            });
+
+            // 2. Table of Contents Dropdown Toggle
+            const tocToggle = document.getElementById('toc-toggle');
+            const tocMenu = document.getElementById('toc-menu');
+            if (tocToggle && tocMenu) {
+                tocToggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    tocMenu.classList.toggle('hidden');
+                });
+                document.addEventListener('click', () => {
+                    tocMenu.classList.add('hidden');
+                });
+            }
+
+            // 3. Font Size Toggle (A- / A+)
+            const articleBody = document.getElementById('article-body');
+            const fontDecBtn = document.getElementById('font-dec');
+            const fontIncBtn = document.getElementById('font-inc');
+            let currentFontSize = 17.5;
+
+            fontDecBtn.addEventListener('click', () => {
+                if (currentFontSize > 15) {
+                    currentFontSize -= 1.25;
+                    articleBody.style.setProperty('--article-font-size', `${currentFontSize}px`);
+                    showToast(`Ukuran teks: ${Math.round((currentFontSize / 17.5) * 100)}%`);
+                }
+            });
+
+            fontIncBtn.addEventListener('click', () => {
+                if (currentFontSize < 21.25) {
+                    currentFontSize += 1.25;
+                    articleBody.style.setProperty('--article-font-size', `${currentFontSize}px`);
+                    showToast(`Ukuran teks: ${Math.round((currentFontSize / 17.5) * 100)}%`);
+                }
+            });
+
+            // 4. Dark / Light Theme Toggle
+            const themeToggle = document.getElementById('theme-toggle');
+            const htmlEl = document.documentElement;
+            
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                htmlEl.classList.add('dark');
+            }
+
+            themeToggle.addEventListener('click', () => {
+                htmlEl.classList.toggle('dark');
+                localStorage.setItem('theme', htmlEl.classList.contains('dark') ? 'dark' : 'light');
+            });
+
+            // Helper: Toast Notification
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            let toastTimeout;
+
+            function showToast(msg) {
+                toastMessage.textContent = msg;
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2500);
+            }
+
+            // Helper: Copy Text Safely (Compatible with iFrames)
+            function copyToClipboard(text, successMsg) {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg);
+                } catch (err) {
+                    showToast('Gagal menyalin teks.');
+                }
+                document.body.removeChild(textArea);
+            }
+
+            // 5. Copy Code Button
+            const copyCodeBtn = document.getElementById('copy-code-btn');
+            const copyCodeText = document.getElementById('copy-code-text');
+            const codeBlock = document.getElementById('code-block');
+
+            copyCodeBtn.addEventListener('click', () => {
+                copyToClipboard(codeBlock.innerText, 'Potongan kode Express.js berhasil disalin!');
+                copyCodeText.textContent = 'Tersalin!';
+                setTimeout(() => {
+                    copyCodeText.textContent = 'Salin Kode';
+                }, 2000);
+            });
+
+            // 6. Share Link Buttons
+            document.getElementById('header-share-btn').addEventListener('click', () => {
+                copyToClipboard(window.location.href, 'Tautan artikel berhasil disalin!');
+            });
+            document.getElementById('footer-share-btn').addEventListener('click', () => {
+                copyToClipboard(window.location.href, 'Tautan artikel berhasil disalin!');
+            });
+
+            // 7. Interactive Endpoint Simulator Logic
+            const initialData = [
+                { id: 1, nama: 'Ferlya', prodi: 'Teknik Informatika' },
+                { id: 2, nama: 'Beni', prodi: 'Teknik Informatika' }
+            ];
+            let simMahasiswa = JSON.parse(JSON.stringify(initialData));
+
+            const simStatusBadge = document.getElementById('sim-status-badge');
+            const simOutput = document.getElementById('sim-output');
+            const simGetBtn = document.getElementById('sim-get-btn');
+            const simPostBtn = document.getElementById('sim-post-btn');
+            const simResetBtn = document.getElementById('sim-reset-btn');
+            const simNamaInput = document.getElementById('sim-nama');
+            const simProdiInput = document.getElementById('sim-prodi');
+
+            function updateSimConsole(statusCode, statusText, badgeStyle, payload) {
+                simStatusBadge.textContent = `Status: ${statusCode} ${statusText}`;
+                simStatusBadge.className = `px-2 py-0.5 rounded text-[11px] font-bold border ${badgeStyle}`;
+                simOutput.textContent = JSON.stringify(payload, null, 2);
+            }
+
+            simGetBtn.addEventListener('click', () => {
+                updateSimConsole(
+                    200,
+                    'OK',
+                    'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                    {
+                        message: 'Data mahasiswa berhasil diambil',
+                        data: simMahasiswa
+                    }
+                );
+            });
+
+            simPostBtn.addEventListener('click', () => {
+                const nama = simNamaInput.value.trim();
+                const prodi = simProdiInput.value.trim();
+
+                if (!nama || !prodi) {
+                    updateSimConsole(
+                        400,
+                        'Bad Request',
+                        'bg-rose-500/20 text-rose-300 border-rose-500/30',
+                        {
+                            message: 'Field nama dan prodi wajib diisi'
+                        }
+                    );
+                    return;
+                }
+
+                const dataBaru = {
+                    id: simMahasiswa.length + 1,
+                    nama,
+                    prodi
+                };
+                simMahasiswa.push(dataBaru);
+                simNamaInput.value = '';
+
+                updateSimConsole(
+                    201,
+                    'Created',
+                    'bg-sky-500/20 text-sky-300 border-sky-500/30',
+                    {
+                        message: 'Data mahasiswa berhasil ditambahkan',
+                        data: dataBaru
+                    }
+                );
+            });
+
+            simResetBtn.addEventListener('click', () => {
+                simMahasiswa = JSON.parse(JSON.stringify(initialData));
+                updateSimConsole(
+                    200,
+                    'OK',
+                    'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                    {
+                        message: 'Data simulasi di-reset ke kondisi awal',
+                        data: simMahasiswa
+                    }
+                );
+                showToast('Data simulasi dikembalikan ke awal');
+            });
+
+            // 8. Interactive Clap Button
+            const clapBtn = document.getElementById('clap-btn');
+            const clapEmoji = document.getElementById('clap-emoji');
+            const clapCountEl = document.getElementById('clap-count');
+            let clapCount = 28;
+            let userClaps = 0;
+
+            clapBtn.addEventListener('click', () => {
+                if (userClaps < 10) {
+                    clapCount++;
+                    userClaps++;
+                    clapCountEl.textContent = clapCount;
+                    
+                    clapEmoji.classList.remove('animate-clap');
+                    void clapEmoji.offsetWidth;
+                    clapEmoji.classList.add('animate-clap');
+                    
+                    if (userClaps === 1) {
+                        showToast('Terima kasih atas apresiasinya untuk Ferlya! 👏');
+                    }
+                } else {
+                    showToast('Maksimal 10 tepuk tangan per pembaca 😄');
+                }
+            });
+
+            // 9. Interactive Comment System
+            const commentForm = document.getElementById('comment-form');
+            const commentList = document.getElementById('comment-list');
+            const commentTotal = document.getElementById('comment-total');
+            let totalComments = 2;
+
+            commentForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nameInput = document.getElementById('comment-name');
+                const textInput = document.getElementById('comment-input');
+                
+                const name = nameInput.value.trim();
+                const text = textInput.value.trim();
+                
+                if (!name || !text) return;
+
+                const card = document.createElement('div');
+                card.className = 'p-4 sm:p-5 rounded-2xl bg-brand-50/50 dark:bg-brand-950/20 border border-brand-200/80 dark:border-brand-800/60 transition-all';
+                
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between mb-1.5';
+                
+                const authorEl = document.createElement('span');
+                authorEl.className = 'font-bold text-sm text-slate-900 dark:text-white';
+                authorEl.textContent = name;
+                
+                const timeEl = document.createElement('span');
+                timeEl.className = 'text-xs text-brand-600 dark:text-brand-400 font-semibold';
+                timeEl.textContent = 'Baru saja';
+                
+                const bodyEl = document.createElement('p');
+                bodyEl.className = 'text-sm text-slate-700 dark:text-slate-300 leading-relaxed';
+                bodyEl.textContent = text;
+                
+                header.appendChild(authorEl);
+                header.appendChild(timeEl);
+                card.appendChild(header);
+                card.appendChild(bodyEl);
+                
+                commentList.prepend(card);
+                
+                totalComments++;
+                commentTotal.textContent = totalComments;
+                
+                nameInput.value = '';
+                textInput.value = '';
+                showToast('Catatan diskusi berhasil ditambahkan!');
+            });
+        });
+    </script>
+</body>
+</html>
